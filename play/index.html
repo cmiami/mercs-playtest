@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mercs</title>
+    <link rel="icon" href="data:,">
     <style>
       :root { --bg: #0b0c0e; --panel: #15171b; --line: #2a2d33; --text: #d8d9dc; --dim: #8a8e96; --accent: #d9a441; }
       * { box-sizing: border-box; }
@@ -49,7 +50,7 @@
       </div>
       <button id="fullscreen" type="button">Fullscreen</button>
     </div>
-    <script src="Build/Web.loader.js?v=37024533e67baf2d"></script>
+    <script src="Build/Web.loader.js?v=14a0066f39741939"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var stage = document.getElementById("stage");
@@ -80,7 +81,7 @@
 
       var config = {
         arguments: [],
-        dataUrl: null, cacheControl: function () { return "no-store"; },
+        dataUrl: "Build/Web.data.unityweb", cacheControl: function () { return "no-store"; },
         frameworkUrl: "Build/Web.framework.js.unityweb?v=189cbd3f415e27ec",
         codeUrl: "Build/Web.wasm.unityweb?v=fc90b85992c10e9c",
         streamingAssetsUrl: "StreamingAssets",
@@ -95,38 +96,38 @@
 
       const parts = ["Build/Web.data.unityweb.parta?v=25cb81c6df4e5aa2", "Build/Web.data.unityweb.partb?v=1f030010d0523b2e", "Build/Web.data.unityweb.partc?v=8f65cc7e92cc3552"];
       const bytes = 154008740;
-      function progressBar(value, starting) {
-        const percent = Math.min(100, Math.round(value * 100));
-        document.getElementById("fill").style.width = percent + "%";
-        document.getElementById("status").textContent = starting ? "Starting…" : "Loading… " + percent + "%";
-      }
-
       async function loadPlayer() {
-        let received = 0;
-        const partsInOrder = await Promise.all(parts.map(async function (url) {
+        // Start the requests together. Deliver chunks in file order and let
+        // Unity report progress as it reads them into its own download buffer.
+        const responses = await Promise.all(parts.map(async function (url) {
           const response = await fetch(url);
-          if (!response.ok) throw new Error("Download failed (" + response.status + "). Reload to retry.");
-          if (!response.body) return response.blob();
-          const reader = response.body.getReader(), chunks = [];
-          for (;;) {
-            const step = await reader.read();
-            if (step.done) break;
-            chunks.push(step.value);
-            received += step.value.length;
-            progressBar(0.85 * received / bytes, false);
-          }
-          return new Blob(chunks);
+          if (!response.ok || !response.body) throw new Error("Download failed (" + response.status + "). Reload to retry.");
+          return response;
         }));
-        const data = new Blob(partsInOrder);
-        if (data.size !== bytes) throw new Error("Incomplete game download. Reload to retry.");
-        config.dataUrl = URL.createObjectURL(data);
-        try {
-          return await createUnityInstance(canvas, config, function (value) {
-            progressBar(0.85 + 0.15 * value, value >= 0.9);
-          });
-        } finally {
-          URL.revokeObjectURL(config.dataUrl);
-        }
+        let received = 0, reader;
+        const body = new ReadableStream({
+          async pull(controller) {
+            while (reader || responses.length) {
+              if (!reader) reader = responses.shift().body.getReader();
+              const step = await reader.read();
+              if (step.done) { reader = null; continue; }
+              received += step.value.byteLength;
+              if (received > bytes) throw new Error("Game download too large. Reload to retry.");
+              controller.enqueue(step.value);
+              return;
+            }
+            if (received !== bytes) throw new Error("Incomplete game download. Reload to retry.");
+            controller.close();
+          }
+        });
+        const data = new Response(body, { headers: {
+          "Content-Type": "application/octet-stream", "Content-Length": String(bytes)
+        }});
+        return createMercsPlayer(canvas, config, function (value) {
+          const percent = Math.min(100, Math.round(value * 100));
+          document.getElementById("fill").style.width = percent + "%";
+          document.getElementById("status").textContent = value >= 0.9 ? "Starting…" : "Loading… " + percent + "%";
+        }, data);
       }
 
       loadPlayer().then(function (unityInstance) {
