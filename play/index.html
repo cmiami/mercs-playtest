@@ -49,7 +49,7 @@
       </div>
       <button id="fullscreen" type="button">Fullscreen</button>
     </div>
-    <script src="Build/Web.loader.js?v=bea2d981aeb5b750"></script>
+    <script src="Build/Web.loader.js?v=af8d4336ef749c6c"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var stage = document.getElementById("stage");
@@ -81,8 +81,8 @@
       var config = {
         arguments: [],
         dataUrl: null,
-        frameworkUrl: "Build/Web.framework.js.unityweb?v=83a102ede847501e",
-        codeUrl: "Build/Web.wasm.unityweb?v=a08b1223396de2c7",
+        frameworkUrl: "Build/Web.framework.js.unityweb?v=52fc059dd3040ef1",
+        codeUrl: "Build/Web.wasm.unityweb?v=4e6bda4d9e3344f2",
         streamingAssetsUrl: "StreamingAssets",
         cacheControl: function (url) { return "no-store"; },
         companyName: "Sprites",
@@ -96,8 +96,8 @@
 
       // The packed data is over the host's 100 MB file limit, so it ships in parts; they are joined here into one blob
       // the loader reads as its data file. The parts stay in the browser's HTTP cache between visits.
-      var DATA_PARTS = ["Build/Web.data.unityweb.parta?v=109e061699a35ee2", "Build/Web.data.unityweb.partb?v=f1624177acb6d6b3"];
-      var DATA_BYTES = 124027588;
+      var DATA_PARTS = ["Build/Web.data.unityweb.parta?v=95e65fc0cddca0e8", "Build/Web.data.unityweb.partb?v=c0f0d151c4bcefc9", "Build/Web.data.unityweb.partc?v=a8369aee1ecdb322"];
+      var DATA_BYTES = 132172498;
       function setProgress(fraction, text) {
         document.getElementById("fill").style.width = Math.round(fraction * 100) + "%";
         document.getElementById("status").textContent = text;
@@ -129,12 +129,16 @@
           setProgress(0.85 + progress * 0.15, progress < 0.9 ? "Loading… " + Math.round(85 + progress * 15) + "%" : "Starting…");
         });
       }).then(function (unityInstance) {
+        URL.revokeObjectURL(config.dataUrl);
         window.unityInstance = unityInstance;
         loading.style.display = "none";
         showFocus(true);
         document.getElementById("fullscreen").onclick = function () { unityInstance.SetFullscreen(1); };
       }).catch(function (message) {
-        var s = document.getElementById("status"); s.id = "error"; s.textContent = message;
+        if (config.dataUrl) URL.revokeObjectURL(config.dataUrl);
+        var s = document.getElementById("status") || document.getElementById("error");
+        s.id = "error";
+        s.textContent = message;
       });
     </script>
   </body>
