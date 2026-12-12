@@ -12,6 +12,9 @@
         font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; }
       #stage { position: relative; background: #000; }
+      #stage, .game-focused #bottom, .game-focused #fullscreen {
+        -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      }
       #unity-canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; image-rendering: pixelated; }
       .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: 14px; background: rgba(0, 0, 0, 0.72); text-align: center; }
@@ -74,7 +77,21 @@
       window.addEventListener("resize", layout);
       layout();
 
-      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      // The pointer can cross the canvas edge into a margin or the controls strip.
+      // Keep right-clicks there from moving focus, but let Unity receive both button events.
+      function gameOwnsPointer(e) {
+        return document.body.classList.contains("game-focused") || stage.contains(e.target);
+      }
+      window.addEventListener("mousedown", function (e) {
+        if (e.button === 2 && e.target !== canvas && gameOwnsPointer(e)) e.preventDefault();
+      }, true);
+      window.addEventListener("contextmenu", function (e) {
+        if (!gameOwnsPointer(e)) return;
+        e.preventDefault();
+        // Unity clears held keys on document-level context menus outside the canvas.
+        e.stopPropagation();
+      }, true);
+
       // Unity owns the active device and the label preference. Keep the help below
       // the canvas on the same layout, even if a pad is hot-plugged mid-session.
       var controls = document.getElementById("controls");
@@ -118,6 +135,7 @@
         focusFrame = requestAnimationFrame(readFocusPad);
       }
       function showFocus(on) {
+        document.body.classList.toggle("game-focused", !on);
         focusCover.style.display = on ? "flex" : "none";
         cancelAnimationFrame(focusFrame);
         if (on && navigator.getGamepads) focusFrame = requestAnimationFrame(readFocusPad);
