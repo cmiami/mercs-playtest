@@ -38,7 +38,7 @@
         <div id="bar"><div id="fill"></div></div>
         <div id="status">Loading…</div>
       </div>
-      <div id="focus" class="cover"><span>CLICK TO PLAY</span></div>
+      <div id="focus" class="cover"><span>CLICK OR PRESS START TO PLAY</span></div>
     </div>
     <div id="bottom">
       <div id="controls">
@@ -50,7 +50,7 @@
       </div>
       <button id="fullscreen" type="button">Fullscreen</button>
     </div>
-    <script src="Build/Web.loader.js?v=14a0066f39741939"></script>
+    <script src="Build/Web.loader.js?v=777e11c695fb6ce2"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var stage = document.getElementById("stage");
@@ -75,15 +75,61 @@
       layout();
 
       canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-      function showFocus(on) { focusCover.style.display = on ? "flex" : "none"; }
+      // Unity owns the active device and the label preference. Keep the help below
+      // the canvas on the same layout, even if a pad is hot-plugged mid-session.
+      var controls = document.getElementById("controls");
+      var keys = controls.innerHTML;
+      window.mercsInputHints = function (device) {
+        var ps = device === 2;
+        focusCover.querySelector("span").textContent = ps ? "CLICK OR PRESS OPTIONS TO PLAY" : "CLICK OR PRESS START TO PLAY";
+        if (!device) {
+          controls.innerHTML = keys;
+        } else {
+          var hints = [["LS", "move"], ["RS", "aim"], ["D-pad", "move, stairs, doors"], ["L3", "sprint"], ["R3", "crouch"],
+            [ps ? "Cross" : "A", "jump, climb"], [ps ? "Circle" : "B", "use, back"], [ps ? "L1" : "LB", "dash"],
+            [ps ? "R2" : "RT", "fire"], [ps ? "L2" : "LT", "steady aim"], [ps ? "Square" : "X", "reload"],
+            [ps ? "R1" : "RB", "grenade"], [ps ? "Triangle" : "Y", "cycle, hold to stow"],
+            [ps ? "Share" : "View", "pack, hold to taunt"], [ps ? "Options" : "Start", "menu"]];
+          controls.innerHTML = hints.map(function (hint) {
+            return "<span><b>" + hint[0] + "</b> " + hint[1] + "</span>";
+          }).join("");
+        }
+        layout();
+      };
+
+      // Poll only while the focus cover is up. No click required for a controller
+      // user, including a first connection after the page has finished loading.
+      var focusFrame = 0;
+      function readFocusPad() {
+        if (document.hasFocus()) {
+          var pads;
+          try { pads = navigator.getGamepads(); } catch (_) { return; }
+          for (var i = 0; i < pads.length; ++i) {
+            var pad = pads[i];
+            if (pad && pad.connected && pad.mapping === "standard" &&
+                (pad.buttons.some(function (b) { return b.pressed; }) ||
+                 pad.axes.some(function (v) { return Math.abs(v) > 0.65; }))) {
+              showFocus(false);
+              canvas.focus();
+              return;
+            }
+          }
+        }
+        focusFrame = requestAnimationFrame(readFocusPad);
+      }
+      function showFocus(on) {
+        focusCover.style.display = on ? "flex" : "none";
+        cancelAnimationFrame(focusFrame);
+        if (on && navigator.getGamepads) focusFrame = requestAnimationFrame(readFocusPad);
+      }
       focusCover.addEventListener("mousedown", function (e) { e.preventDefault(); showFocus(false); canvas.focus(); });
       window.addEventListener("blur", function () { if (window.unityInstance && !document.fullscreenElement) showFocus(true); });
 
       var config = {
         arguments: [],
         dataUrl: "Build/Web.data.unityweb", cacheControl: function () { return "no-store"; },
-        frameworkUrl: "Build/Web.framework.js.unityweb?v=189cbd3f415e27ec",
-        codeUrl: "Build/Web.wasm.unityweb?v=fc90b85992c10e9c",
+        frameworkUrl: "Build/Web.framework.js.unityweb?v=b4f68bc81bf65e32",
+        codeUrl: "Build/Web.wasm.unityweb?v=08b2120b70cd1627",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Sprites",
         productName: "Mercs",
@@ -94,8 +140,8 @@
         },
       };
 
-      const parts = ["Build/Web.data.unityweb.parta?v=25cb81c6df4e5aa2", "Build/Web.data.unityweb.partb?v=1f030010d0523b2e", "Build/Web.data.unityweb.partc?v=8f65cc7e92cc3552"];
-      const bytes = 154008740;
+      const parts = ["Build/Web.data.unityweb.parta?v=069fae057508c5ab", "Build/Web.data.unityweb.partb?v=336f82128df61f20", "Build/Web.data.unityweb.partc?v=231d5983b4d90e2f"];
+      const bytes = 154011877;
       async function loadPlayer() {
         // Start the requests together. Deliver chunks in file order and let
         // Unity report progress as it reads them into its own download buffer.
