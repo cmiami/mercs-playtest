@@ -49,7 +49,7 @@
       </div>
       <button id="fullscreen" type="button">Fullscreen</button>
     </div>
-    <script src="Build/Web.loader.js?v=af8d4336ef749c6c"></script>
+    <script src="Build/Web.loader.js?v=37024533e67baf2d"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var stage = document.getElementById("stage");
@@ -80,11 +80,10 @@
 
       var config = {
         arguments: [],
-        dataUrl: null,
-        frameworkUrl: "Build/Web.framework.js.unityweb?v=52fc059dd3040ef1",
-        codeUrl: "Build/Web.wasm.unityweb?v=4e6bda4d9e3344f2",
+        dataUrl: null, cacheControl: function () { return "no-store"; },
+        frameworkUrl: "Build/Web.framework.js.unityweb?v=189cbd3f415e27ec",
+        codeUrl: "Build/Web.wasm.unityweb?v=fc90b85992c10e9c",
         streamingAssetsUrl: "StreamingAssets",
-        cacheControl: function (url) { return "no-store"; },
         companyName: "Sprites",
         productName: "Mercs",
         productVersion: "1.0",
@@ -94,51 +93,50 @@
         },
       };
 
-      // The packed data is over the host's 100 MB file limit, so it ships in parts; they are joined here into one blob
-      // the loader reads as its data file. The parts stay in the browser's HTTP cache between visits.
-      var DATA_PARTS = ["Build/Web.data.unityweb.parta?v=95e65fc0cddca0e8", "Build/Web.data.unityweb.partb?v=c0f0d151c4bcefc9", "Build/Web.data.unityweb.partc?v=a8369aee1ecdb322"];
-      var DATA_BYTES = 132172498;
-      function setProgress(fraction, text) {
-        document.getElementById("fill").style.width = Math.round(fraction * 100) + "%";
-        document.getElementById("status").textContent = text;
-      }
-      function fetchData() {
-        var received = 0;
-        return Promise.all(DATA_PARTS.map(function (url) {
-          return fetch(url).then(function (response) {
-            if (!response.ok) throw new Error("Could not download " + url + " (" + response.status + ")");
-            var reader = response.body.getReader(), chunks = [];
-            function pump() {
-              return reader.read().then(function (step) {
-                if (step.done) return new Blob(chunks);
-                chunks.push(step.value);
-                received += step.value.length;
-                var f = Math.min(received / DATA_BYTES, 1);
-                setProgress(f * 0.85, "Loading… " + Math.round(f * 85) + "%");
-                return pump();
-              });
-            }
-            return pump();
-          });
-        })).then(function (blobs) { return URL.createObjectURL(new Blob(blobs)); });
+      const parts = ["Build/Web.data.unityweb.parta?v=25cb81c6df4e5aa2", "Build/Web.data.unityweb.partb?v=1f030010d0523b2e", "Build/Web.data.unityweb.partc?v=8f65cc7e92cc3552"];
+      const bytes = 154008740;
+      function progressBar(value, starting) {
+        const percent = Math.min(100, Math.round(value * 100));
+        document.getElementById("fill").style.width = percent + "%";
+        document.getElementById("status").textContent = starting ? "Starting…" : "Loading… " + percent + "%";
       }
 
-      fetchData().then(function (dataUrl) {
-        config.dataUrl = dataUrl;
-        return createUnityInstance(canvas, config, function (progress) {
-          setProgress(0.85 + progress * 0.15, progress < 0.9 ? "Loading… " + Math.round(85 + progress * 15) + "%" : "Starting…");
-        });
-      }).then(function (unityInstance) {
-        URL.revokeObjectURL(config.dataUrl);
+      async function loadPlayer() {
+        let received = 0;
+        const partsInOrder = await Promise.all(parts.map(async function (url) {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Download failed (" + response.status + "). Reload to retry.");
+          if (!response.body) return response.blob();
+          const reader = response.body.getReader(), chunks = [];
+          for (;;) {
+            const step = await reader.read();
+            if (step.done) break;
+            chunks.push(step.value);
+            received += step.value.length;
+            progressBar(0.85 * received / bytes, false);
+          }
+          return new Blob(chunks);
+        }));
+        const data = new Blob(partsInOrder);
+        if (data.size !== bytes) throw new Error("Incomplete game download. Reload to retry.");
+        config.dataUrl = URL.createObjectURL(data);
+        try {
+          return await createUnityInstance(canvas, config, function (value) {
+            progressBar(0.85 + 0.15 * value, value >= 0.9);
+          });
+        } finally {
+          URL.revokeObjectURL(config.dataUrl);
+        }
+      }
+
+      loadPlayer().then(function (unityInstance) {
         window.unityInstance = unityInstance;
         loading.style.display = "none";
         showFocus(true);
         document.getElementById("fullscreen").onclick = function () { unityInstance.SetFullscreen(1); };
       }).catch(function (message) {
-        if (config.dataUrl) URL.revokeObjectURL(config.dataUrl);
         var s = document.getElementById("status") || document.getElementById("error");
-        s.id = "error";
-        s.textContent = message;
+        s.id = "error"; s.textContent = message;
       });
     </script>
   </body>

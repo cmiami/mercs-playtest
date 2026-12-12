@@ -62,6 +62,28 @@
       "fixedLevel": 3
     },
     {
+      "name": "north_fork",
+      "bpm": 108.0,
+      "beatsPerBar": 4,
+      "bars": 56,
+      "layers": [
+        "north_fork/L0.ogg",
+        "north_fork/L1.ogg"
+      ],
+      "fallback": [
+        "north_fork/L0.m4a",
+        "north_fork/L1.m4a"
+      ],
+      "placeholder": false,
+      "key": "D minor",
+      "levelLayer": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
       "name": "river",
       "bpm": 120.0,
       "beatsPerBar": 4,
@@ -203,6 +225,12 @@
         "Vernon Pike",
         "BOSS_PIKE"
       ]
+    },
+    {
+      "scene": "Last_Shift",
+      "set": "north_fork",
+      "boss": "boss",
+      "bossIntro": "boss_intro"
     },
     {
       "scene": "*",
