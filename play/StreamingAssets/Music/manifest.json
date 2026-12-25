@@ -47,6 +47,28 @@
       ]
     },
     {
+      "name": "headworks",
+      "bpm": 112.0,
+      "beatsPerBar": 4,
+      "bars": 56,
+      "layers": [
+        "headworks/L0.ogg",
+        "headworks/L1.ogg"
+      ],
+      "fallback": [
+        "headworks/L0.m4a",
+        "headworks/L1.m4a"
+      ],
+      "placeholder": false,
+      "key": "C minor",
+      "levelLayer": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
       "name": "hideout",
       "bpm": 90.0,
       "beatsPerBar": 4,
@@ -117,6 +139,28 @@
       "fallback": [
         "river_boss/L0.m4a",
         "river_boss/L1.m4a"
+      ],
+      "placeholder": false,
+      "key": "C minor",
+      "levelLayer": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "strake_boss",
+      "bpm": 138.0,
+      "beatsPerBar": 4,
+      "bars": 64,
+      "layers": [
+        "strake_boss/L0.ogg",
+        "strake_boss/L1.ogg"
+      ],
+      "fallback": [
+        "strake_boss/L0.m4a",
+        "strake_boss/L1.m4a"
       ],
       "placeholder": false,
       "key": "C minor",
@@ -231,6 +275,12 @@
       "set": "north_fork",
       "boss": "boss",
       "bossIntro": "boss_intro"
+    },
+    {
+      "scene": "Headworks",
+      "set": "headworks",
+      "boss": "strake_boss",
+      "bossIntro": "river_boss_intro"
     },
     {
       "scene": "*",
